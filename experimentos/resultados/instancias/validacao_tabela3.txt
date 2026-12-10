@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 Validacao Tabela 3 (SBPO 2025 - Otimo conhecido = 58.00)
 Gerado em: 2026-12-09 21:35:47
+=======
+# Validacao Tabela 3 (SBPO 2025 - Otimo conhecido = 58.00)
+# Gerado em: 2026-12-09 21:35:47
+>>>>>>> c5a587330d0299201b5a8f7fc16b74405e2a621d
 NUM_TAREFAS=3
 NUM_EQUIPES=2
 SEED=N/A
@@ -16,4 +21,8 @@ id;tipo;impacto;sla;duracao;complexidade;relevancia;peso
 [MATRIZ_CAPACIDADE]
 1 1
 1 1
+<<<<<<< HEAD
 1 1
+=======
+1 1
+>>>>>>> c5a587330d0299201b5a8f7fc16b74405e2a621d

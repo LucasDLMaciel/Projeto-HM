@@ -1,5 +1,9 @@
 # Instancia Sintetica (60 tarefas, 8 equipes)
+<<<<<<< HEAD
 # Gerado em: 2026-12-09 21:15:59
+=======
+# Gerado em: 2026-12-09 21:36:54
+>>>>>>> c5a587330d0299201b5a8f7fc16b74405e2a621d
 NUM_TAREFAS=60
 NUM_EQUIPES=8
 SEED=100
