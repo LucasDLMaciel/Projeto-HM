@@ -12,9 +12,9 @@ from problema import (
 
 def busca_tabu(
     inst: InstanciaRCPSP,
-    max_iter: int = 400,
-    tam_vizinhanca: int = 45,
-    tenure: int = 15,
+    max_iter: int = 1200,
+    tam_vizinhanca: int = 15,
+    tenure: int = 25,
     seed: int = 0
 ) -> Tuple[Solucao, float]:
     rng = random.Random(seed)

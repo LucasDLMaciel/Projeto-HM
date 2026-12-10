@@ -95,12 +95,12 @@ CROSSOVERS: Dict[str, Callable[[List[int], List[int], random.Random], List[int]]
 
 def algoritmo_genetico_cx(
     inst: InstanciaRCPSP,
-    tam_pop: int = 60,
-    geracoes: int = 300,
-    taxa_mutacao: float = 0.25,
-    elitismo: int = 4,
+    tam_pop: int = 120,
+    geracoes: int = 149,
+    taxa_mutacao: float = 0.50,
+    elitismo: int = 2,
     seed: int = 0,
-    crossover: str = "ox",
+    crossover: str = "pox",
     k_torneio: int = 3,
 ) -> Tuple[Solucao, float]:
     """

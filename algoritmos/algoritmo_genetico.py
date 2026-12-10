@@ -29,10 +29,10 @@ def _crossover_ox(p1: List[int], p2: List[int], rng: random.Random) -> List[int]
 
 def algoritmo_genetico(
     inst: InstanciaRCPSP,
-    tam_pop: int = 60,
-    geracoes: int = 300,
-    taxa_mutacao: float = 0.25,
-    elitismo: int = 4,
+    tam_pop: int = 120,
+    geracoes: int = 149,
+    taxa_mutacao: float = 0.50,
+    elitismo: int = 2,
     seed: int = 0
 ) -> Tuple[Solucao, float]:
     rng = random.Random(seed)

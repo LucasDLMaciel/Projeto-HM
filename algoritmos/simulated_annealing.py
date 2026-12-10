@@ -13,9 +13,9 @@ from problema import (
 
 def simulated_annealing(
     inst: InstanciaRCPSP,
-    T0: float = 1000.0,
+    T0: float = 100.0,
     alpha: float = 0.95,
-    iter_por_temp: int = 100,
+    iter_por_temp: int = 133,
     T_min: float = 0.1,
     seed: int = 0
 ) -> Tuple[Solucao, float]:
