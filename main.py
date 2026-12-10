@@ -29,18 +29,42 @@ from experimentos.experimentos import (
     obter_ou_criar_instancias,
     validar_solucao_factivel,
 )
-from gerador import carregar_instancia_txt, criar_instancia_tabela3, salvar_alocacao_txt
+from gerador import (
+    carregar_instancia_txt,
+    criar_instancia_tabela3,
+    gerar_instancia_sintetica,
+    salvar_alocacao_txt,
+)
 from problema import InstanciaRCPSP, Solucao
 
 OUTDIR_PADRAO = ROOT_DIR / "experimentos" / "resultados"
 SEEDS_VALIDACAO = list(range(1000, 1030))  # 30 seeds reservadas (1000..1029)
 
-INSTANCIAS_DISPONIVEIS = ["tabela3", "principal", "especializada"]
+INSTANCIAS_DISPONIVEIS = ["tabela3", "principal", "especializada", "grande", "muito_grande"]
 
 DESCRICOES_INSTANCIAS = {
     "tabela3": "Validação Tabela 3 (3 tarefas, 2 equipes | ótimo conhecido = 58.00)",
     "principal": "Cenário Principal do Artigo (42 tarefas, 6 equipes, p_cap = 1.00, seed 42)",
     "especializada": "Cenário Especializado (60 tarefas, 8 equipes, p_cap = 0.65, seed 100)",
+    "grande": "Cenário Grande (100 tarefas, 15 equipes, p_cap = 1.00, seed 42)",
+    "muito_grande": "Cenário Muito Grande (500 tarefas, 75 equipes, p_cap = 1.00, seed 42)",
+}
+
+INSTANCIAS_EXTRAS: Dict[str, Dict[str, Any]] = {
+    "grande": {
+        "arquivo": "instancia_100t_15e_seed42.txt",
+        "n_tarefas": 100,
+        "n_equipes": 15,
+        "prob_capacidade": 1.0,
+        "seed": 42,
+    },
+    "muito_grande": {
+        "arquivo": "instancia_500t_75e_seed42.txt",
+        "n_tarefas": 500,
+        "n_equipes": 75,
+        "prob_capacidade": 1.0,
+        "seed": 42,
+    },
 }
 
 # Melhores hiperparâmetros encontrados no grid search a orçamento fixo (B = 18.000 avaliações)
@@ -65,6 +89,20 @@ MELHORES_HIPERPARAMETROS: Dict[str, Dict[str, Dict[str, Any]]] = {
         "GA-OX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 4, "crossover": "ox"},
         "GA-PMX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 2, "crossover": "pmx"},
         "GA-POX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 2, "crossover": "pox"},
+    },
+    "grande": {
+        "SA": {"T0": 100.0, "alpha": 0.95, "iter_por_temp": 133, "T_min": 0.1},
+        "TS": {"max_iter": 1200, "tam_vizinhanca": 15, "tenure": 25},
+        "GA-OX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 2, "crossover": "ox"},
+        "GA-PMX": {"tam_pop": 60, "geracoes": 299, "taxa_mutacao": 0.50, "elitismo": 2, "crossover": "pmx"},
+        "GA-POX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 4, "crossover": "pox"},
+    },
+    "muito_grande": {
+        "SA": {"T0": 100.0, "alpha": 0.95, "iter_por_temp": 133, "T_min": 0.1},
+        "TS": {"max_iter": 1200, "tam_vizinhanca": 15, "tenure": 25},
+        "GA-OX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 2, "crossover": "ox"},
+        "GA-PMX": {"tam_pop": 60, "geracoes": 299, "taxa_mutacao": 0.50, "elitismo": 2, "crossover": "pmx"},
+        "GA-POX": {"tam_pop": 120, "geracoes": 149, "taxa_mutacao": 0.50, "elitismo": 4, "crossover": "pox"},
     },
 }
 
@@ -116,6 +154,20 @@ def carregar_instancia(nome_instancia: str, pasta_instancias: Path) -> Tuple[Ins
             inst = carregar_instancia_txt(caminho)
         else:
             inst, caminho = criar_instancia_tabela3(pasta_saida=str(pasta_instancias))
+        return inst, caminho, hash_instancia(inst)
+    if nome_instancia in INSTANCIAS_EXTRAS:
+        spec = INSTANCIAS_EXTRAS[nome_instancia]
+        caminho = pasta_instancias / spec["arquivo"]
+        if caminho.exists():
+            inst = carregar_instancia_txt(caminho)
+        else:
+            inst, caminho = gerar_instancia_sintetica(
+                n_tarefas=spec["n_tarefas"],
+                n_equipes=spec["n_equipes"],
+                prob_capacidade=spec["prob_capacidade"],
+                seed=spec["seed"],
+                pasta_saida=str(pasta_instancias),
+            )
         return inst, caminho, hash_instancia(inst)
     info = obter_ou_criar_instancias(pasta_instancias, [nome_instancia])
     return info[nome_instancia]
@@ -354,34 +406,31 @@ def selecionar_instancias_interativo() -> List[str]:
     print("Projeto-HM — Comparação de Metaheurísticas (Hiperparâmetros Otimizados)")
     print("=" * 78)
     print("Escolha a instância que deseja rodar:")
-    print(f"  [1] tabela3       — {DESCRICOES_INSTANCIAS['tabela3']}")
-    print(f"  [2] principal     — {DESCRICOES_INSTANCIAS['principal']}")
-    print(f"  [3] especializada — {DESCRICOES_INSTANCIAS['especializada']}")
-    print("  [4] todas         — Executar todas as instâncias acima")
-    print("  [0] Sair")
-
-    mapa_opcoes = {
-        "1": ["tabela3"],
-        "tabela3": ["tabela3"],
-        "2": ["principal"],
-        "principal": ["principal"],
-        "3": ["especializada"],
-        "especializada": ["especializada"],
-        "4": list(INSTANCIAS_DISPONIVEIS),
-        "todas": list(INSTANCIAS_DISPONIVEIS),
+    mapa_opcoes: Dict[str, List[str]] = {
         "0": [],
         "sair": [],
+        "todas": list(INSTANCIAS_DISPONIVEIS),
     }
+    for idx, nome in enumerate(INSTANCIAS_DISPONIVEIS, start=1):
+        print(f"  [{idx}] {nome:<13} — {DESCRICOES_INSTANCIAS[nome]}")
+        mapa_opcoes[str(idx)] = [nome]
+        mapa_opcoes[nome] = [nome]
 
+    op_todas = len(INSTANCIAS_DISPONIVEIS) + 1
+    print(f"  [{op_todas}] {'todas':<13} — Executar todas as instâncias acima")
+    mapa_opcoes[str(op_todas)] = list(INSTANCIAS_DISPONIVEIS)
+    print("  [0] Sair")
+
+    nomes_validos = ", ".join(INSTANCIAS_DISPONIVEIS + ["todas"])
     while True:
         try:
-            escolha = input("\nOpção [1-4 ou nome da instância]: ").strip().lower()
+            escolha = input(f"\nOpção [1-{op_todas} ou nome da instância]: ").strip().lower()
         except (EOFError, KeyboardInterrupt):
             print("\nExecução cancelada.")
             return []
         if escolha in mapa_opcoes:
             return mapa_opcoes[escolha]
-        print("Opção inválida. Digite 1, 2, 3, 4, 0 ou o nome da instância (tabela3, principal, especializada, todas).")
+        print(f"Opção inválida. Digite 0-{op_todas} ou o nome da instância ({nomes_validos}).")
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
@@ -394,7 +443,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "instancia",
         nargs="?",
-        choices=["tabela3", "principal", "especializada", "todas"],
+        choices=INSTANCIAS_DISPONIVEIS + ["todas"],
         default=None,
         help="Instância a executar (se omitida, abre o menu interativo).",
     )
